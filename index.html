@@ -253,6 +253,11 @@ main{max-width:76rem;margin:0 auto;padding:20px var(--gutter) 48px;outline:none}
 .article>header h1{font-size:1.65rem;line-height:1.5;margin:4px 0 8px}
 .article .meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--sub);font-size:.88rem}
 .article .intro{font-size:1.04rem;color:var(--sub);margin:.6em 0 0;line-height:1.85}
+.chapter-video{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-block:16px;padding-block:12px;border-block:1px solid var(--line)}
+.chapter-video-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;line-height:1.5;letter-spacing:normal}
+.chapter-video-info span{color:var(--sub);font-size:.875rem;white-space:nowrap}
+.chapter-video .btn{text-decoration:none;gap:8px}
+.chapter-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:var(--card)}
 @media (min-width:900px){.article p,.article li{line-height:1.95}.article .intro{font-size:1.05rem}}
 .prose h2{font-size:1.3rem;margin:2.4em 0 .7em;padding:.1em 0 .1em .65em;border-left:6px solid var(--accent)}
 .prose h2 .no{color:var(--sub);margin-right:.35em;font-size:.95em}
@@ -871,6 +876,11 @@ window.MOCK = (function () {
   var LS = window.LESSONS || [];
   var chapters = LS.map(function (l) { return { n: l.n, t: l.title, min: l.minutes, learn: l.summary }; });
 
+  // キーは「コースID/級ID/章番号」。既存の章に動画を足すときは1行追加する。
+  var chapterVideos = {
+    'sd/basic/1': { driveId: '1SS-6x9ualSYyyOGsvSHEjgGsP2zYtdt7', title: '予約フォームはどう動く？', duration: '2分52秒' }
+  };
+
   var levels = [
     { id: 'basic', name: '初級', open: true, chapters: 7, time: '2時間10分',
       goal: 'リクエストの経路、データの保存先、主な仕組みの役割を説明できる。少ない条件から正しい挙動を選べる。',
@@ -909,7 +919,7 @@ window.MOCK = (function () {
       return q.id;
     });
   });
-  return { chapters: chapters, levels: levels, terms: terms, questions: questions, chapterQuiz: chapterQuiz, figures: figById, L: L };
+  return { chapters: chapters, chapterVideos: chapterVideos, levels: levels, terms: terms, questions: questions, chapterQuiz: chapterQuiz, figures: figById, L: L };
 })();
 
 </script>
@@ -2190,6 +2200,41 @@ window.WORDS = (function () {
 
   function lessonIntro(c) { return '<p class="intro">' + esc(c.learn) + '</p>'; }
 
+  /* Play icon from lucide-static 1.94.0 (ISC).
+     Copyright (c) 2026 Lucide Icons and Contributors
+     Permission to use, copy, modify, and/or distribute this software for any
+     purpose with or without fee is hereby granted, provided that the above
+     copyright notice and this permission notice appear in all copies.
+     THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+     WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+     MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+     ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+     WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+     ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+     OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE. */
+  var playIcon = '<svg aria-hidden="true" class="ico" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>';
+
+  function chapterVideo(course, level, chapter, chapterTitle) {
+    var video = D.chapterVideos[course + '/' + level + '/' + chapter];
+    if (!video) return '';
+    var label = video.title === chapterTitle ? '章の解説動画' : video.title;
+    return '<div class="chapter-video"><div class="chapter-video-info"><strong>' + esc(label) +
+      '</strong> <span>' + esc(video.duration) + '</span></div>' +
+      '<button type="button" class="btn ghost" data-drive-id="' + esc(video.driveId) +
+      '" data-video-title="' + esc(video.title) + '">' + playIcon + '動画で見る</button></div>';
+  }
+
+  app.addEventListener('click', function (e) {
+    var play = e.target.closest('[data-drive-id]');
+    if (!play) return;
+    var player = document.createElement('iframe');
+    player.title = play.dataset.videoTitle;
+    player.allow = 'fullscreen';
+    player.referrerPolicy = 'no-referrer';
+    player.src = 'https://drive.google.com/file/d/' + encodeURIComponent(play.dataset.driveId) + '/preview';
+    play.replaceWith(player);
+  });
+
   function viewChapter(n, rawSection, wordId) {
     var c = chap(n);
     study.write('read:' + n, true);
@@ -2207,7 +2252,8 @@ window.WORDS = (function () {
     var html = crumbs([['#/', 'ホーム'], ['#/sd', 'システム設計'], ['#/ch/' + n, '章' + n]]) +
       '<div class="read">' + toc + '<article class="article"><header><p class="eyebrow">システム設計 初級 ・ 章' + n + ' / 7</p><h1>' + esc(c.t) + '</h1>' +
       '<div class="meta">' + pill(chapterState(n)) + '<span>約' + c.min + '分</span></div>' +
-      lessonIntro(c) + '</header><div class="callout word-guide"><p class="sub">本文の段落で単語や短い語句を選び、「単語を保存」を押します。スマホでは長押しして選択します。キーボードではブラウザのカーソルブラウジングを有効にし、Shift＋矢印キーで選んでから Tab を押します。</p><a href="#/words">保存した単語</a></div>' + body +
+      lessonIntro(c) + '</header>' + chapterVideo('sd', 'basic', n, c.t) +
+      '<div class="callout word-guide"><p class="sub">本文の段落で単語や短い語句を選び、「単語を保存」を押します。スマホでは長押しして選択します。キーボードではブラウザのカーソルブラウジングを有効にし、Shift＋矢印キーで選んでから Tab を押します。</p><a href="#/words">保存した単語</a></div>' + body +
       '<div class="word-action" hidden><button type="button" class="btn">単語を保存</button></div><p id="word-status" class="word-status" role="status"></p>' +
       '<div class="btnrow"><a class="btn block" href="' + quizStart(n) + '">章末の4択へ（' + D.chapterQuiz[n].length + '問）</a>' + (n === 7 ? '<a class="btn ghost block" href="#/exam">修了テストへ進む</a>' : '') + '</div>' +
       '<div class="endnav">' + prev + next + '</div></article></div>';
