@@ -258,6 +258,7 @@ main{max-width:76rem;margin:0 auto;padding:20px var(--gutter) 48px;outline:none}
 .chapter-video-info span{color:var(--sub);font-size:.875rem;white-space:nowrap}
 .chapter-video .btn{text-decoration:none;gap:8px}
 .chapter-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:var(--card)}
+@media (max-width:599px){.chapter-video iframe{min-height:420px}}
 @media (min-width:900px){.article p,.article li{line-height:1.95}.article .intro{font-size:1.05rem}}
 .prose h2{font-size:1.3rem;margin:2.4em 0 .7em;padding:.1em 0 .1em .65em;border-left:6px solid var(--accent)}
 .prose h2 .no{color:var(--sub);margin-right:.35em;font-size:.95em}
@@ -878,7 +879,9 @@ window.MOCK = (function () {
 
   // キーは「コースID/級ID/章番号」。既存の章に動画を足すときは1行追加する。
   var chapterVideos = {
-    'sd/basic/1': { driveId: '1SS-6x9ualSYyyOGsvSHEjgGsP2zYtdt7', title: '予約フォームはどう動く？', duration: '2分52秒' }
+    'sd/basic/1': { driveId: '1SS-6x9ualSYyyOGsvSHEjgGsP2zYtdt7', title: '予約フォームはどう動く？', duration: '2分52秒' },
+    'sd/basic/2': { driveId: '1T0YneI97a7qHF5J0lX6YPzsmhMBeoq-Q', title: 'URLを開いた先と、データを置く場所', duration: '2分49秒' },
+    'sd/basic/3': { driveId: '1mNrQlLa-mZVdzHZjLBiRX_KO6bWq3ggz', title: 'DBを選ぶときと、最後の1枠を守るとき', duration: '2分55秒' }
   };
 
   var levels = [
